@@ -101,7 +101,7 @@ describe('OptionFieldsBlock — legacy flat options', () => {
   });
 });
 
-describe('OptionFieldsBlock — image choice grid', () => {
+describe('OptionFieldsBlock — image choice palette', () => {
   const imageField: OptionField = {
     key: 'colour',
     label: 'Colour',
@@ -110,25 +110,24 @@ describe('OptionFieldsBlock — image choice grid', () => {
     choices: [{ value: 'Gold', image: 'https://x/g.png' }, 'Silver'],
   };
 
-  test('renders two radio choices with a thumbnail on the image choice', () => {
+  test('renders a swatch dropdown for image choices', () => {
     const html = render([imageField], { colour: 'Gold' });
-    expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('role="radio"');
-    expect(html).toContain('aria-checked="true"');
-    expect(html).toContain('data-choice-value="Gold"');
+    expect(html).toContain('aria-haspopup="listbox"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('id="option-colour"');
     expect(html).toContain('src="https://x/g.png"');
-    expect(html).toContain('>Gold<');
-    expect(html).toContain('>Silver<');
-    // Thumbnails can't render in a native select — switch to the grid.
+    expect(html).toContain('Gold');
+    // The palette opens on demand; the closed trigger is not a native select.
     expect(html).not.toContain('<select');
+    expect(html).not.toContain('role="option"');
   });
 
-  test('string-only choices keep the native select (no grid)', () => {
+  test('string-only choices keep the native select (no palette)', () => {
     const html = render([
       { key: 'colour', label: 'Colour', type: 'dropdown', choices: ['Gold', 'Silver'] },
     ]);
     expect(html).toContain('<select');
-    expect(html).not.toContain('role="radiogroup"');
+    expect(html).not.toContain('aria-haspopup="listbox"');
   });
 });
 

@@ -36,7 +36,7 @@ const IMAGE_FIELD: OptionField = {
 }
 
 describe('OptionFieldsBlock — image choice selection', () => {
-  test('renders two choices, the first with an image, and selecting it emits { colour: "Gold" }', () => {
+  test('opens the swatch palette and selecting a choice emits { colour: "Gold" }', () => {
     const onChange = vi.fn()
     const { container, unmount } = render(
       <OptionFieldsBlock
@@ -48,24 +48,29 @@ describe('OptionFieldsBlock — image choice selection', () => {
       />,
     )
 
-    // Two radio-style choices instead of a native select (images visible).
-    const radios = container.querySelectorAll<HTMLButtonElement>('[role="radio"]')
-    expect(radios).toHaveLength(2)
+    // The trigger is a palette button, not a native select.
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]')
+    expect(trigger).not.toBeNull()
     expect(container.querySelector('select')).toBeNull()
+    expect(container.querySelectorAll('[role="option"]')).toHaveLength(0)
 
-    // First choice is Gold and carries the thumbnail.
-    expect(radios[0].textContent).toContain('Gold')
-    const img = radios[0].querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img!.getAttribute('src')).toBe('https://x/g.png')
+    act(() => {
+      trigger!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
 
-    // Second choice is the plain string 'Silver' — no thumbnail.
-    expect(radios[1].textContent).toContain('Silver')
-    expect(radios[1].querySelector('img')).toBeNull()
+    const options = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="option"]'))
+    expect(options).toHaveLength(3) // placeholder + Gold + Silver
+
+    const gold = options.find((option) => option.textContent?.includes('Gold'))!
+    const silver = options.find((option) => option.textContent?.includes('Silver'))!
+    const image = gold.querySelector('img')
+    expect(image).not.toBeNull()
+    expect(image!.getAttribute('src')).toBe('https://x/g.png')
+    expect(silver.querySelector('img')).toBeNull() // plain string → colour fallback
 
     // Selecting Gold emits the string value keyed by the field.
     act(() => {
-      radios[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      gold.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     })
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith({ colour: 'Gold' })
@@ -94,13 +99,19 @@ describe('OptionFieldsBlock — image choice selection', () => {
       />,
     )
 
-    const radios = container.querySelectorAll<HTMLButtonElement>('[role="radio"]')
-    expect(radios).toHaveLength(2)
-    expect(radios[0].querySelector('img')).toBeNull() // object without image → placeholder
-    expect(radios[1].querySelector('img')?.getAttribute('src')).toBe('https://x/w.png')
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]')!
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+
+    const options = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="option"]'))
+    const oak = options.find((option) => option.textContent?.includes('Oak'))!
+    const walnut = options.find((option) => option.textContent?.includes('Walnut'))!
+    expect(oak.querySelector('img')).toBeNull() // object without image → colour fallback
+    expect(walnut.querySelector('img')?.getAttribute('src')).toBe('https://x/w.png')
 
     act(() => {
-      radios[1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      walnut.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     })
     expect(onChange).toHaveBeenCalledWith({ material: 'Walnut' })
 

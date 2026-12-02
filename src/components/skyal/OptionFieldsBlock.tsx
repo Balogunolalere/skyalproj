@@ -3,7 +3,7 @@
 import { normalizeChoices, type OptionField, type ServiceOptionShape } from "@/lib/order";
 import { derivedValue, isVerbatimTextField, visibleOptionFields } from '@/lib/order';
 import { PRINT_FONTS, fontStack, previewTextFor } from "@/lib/print-fonts";
-import { cloudinaryImage } from "@/lib/images";
+import { ColourPaletteSelect } from "./ColourPaletteSelect";
 
 /**
  * Renders the service's option inputs exactly like the admin contract:
@@ -11,9 +11,9 @@ import { cloudinaryImage } from "@/lib/images";
  *    choices, text → input, textarea → textarea, number → number with
  *    min/max) with values kept as strings in `selectedOptions`.
  *  - dropdown choices may be strings OR `{ value, image? }` objects; when any
- *    choice carries an image, the dropdown renders as a radio-style choice
- *    grid so the thumbnails are visible. The selected value is still just the
- *    string `choice.value` — no payload changes.
+ *    choice carries an image, the dropdown renders as a swatch palette so the
+ *    colour thumbnails and names are visible. The selected value is still just
+ *    the string `choice.value` — no payload changes.
  *  - legacy `options: string[]` → the single dropdown, stored in `variant`,
  *    exactly as before.
  *
@@ -195,47 +195,17 @@ function OptionFieldInput({
       if (hasImages) {
         return (
           <div>
-            <span className={labelClass}>{labelContent}</span>
-            <div
-              role="radiogroup"
-              aria-label={field.label}
-              className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3"
-            >
-              {choices.map((choice) => {
-                const selected = value === choice.value;
-                return (
-                  <button
-                    key={choice.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    data-choice-value={choice.value}
-                    onClick={() => onChange(choice.value)}
-                    className={`p-2 border text-left transition-colors flex items-center gap-3 ${
-                      selected
-                        ? "border-laser bg-vellum"
-                        : "border-hairline bg-bone hover:border-ink/40"
-                    }`}
-                  >
-                    {choice.image ? (
-                      <img
-                        src={cloudinaryImage(choice.image, 80)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-10 w-10 shrink-0 object-cover border border-hairline"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="h-10 w-10 shrink-0 border border-hairline bg-vellum"
-                      />
-                    )}
-                    <span className="text-sm text-ink">{choice.value}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {fieldLabel}
+            <ColourPaletteSelect
+              id={`option-${field.key}`}
+              value={value}
+              choices={choices}
+              onChange={onChange}
+              placeholder={field.required ? "Select…" : "None"}
+              invalid={!!error}
+              ariaLabel={field.label}
+            />
+            {errorLine}
           </div>
         );
       }
