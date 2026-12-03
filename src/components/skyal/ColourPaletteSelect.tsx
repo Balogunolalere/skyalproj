@@ -50,6 +50,33 @@ function colourFor(name: string): string {
   return COLOUR_HEX[name.trim().toLowerCase()] ?? '#d9d9d9';
 }
 
+/**
+ * The palette now carries every material folder, and the colour's name ends in
+ * its material ("Lemon Cardboard", "Gold Glitter"). The storefront divides the
+ * picker by that word so 48 swatches stay navigable.
+ */
+const MATERIAL_GROUPS = ['Acrylic', 'Cardboard', 'Glitter'] as const;
+
+function materialOf(value: string): string | null {
+  const words = value.trim().toLowerCase().split(/\s+/);
+  for (let i = words.length - 1; i >= 0; i -= 1) {
+    const hit = MATERIAL_GROUPS.find((material) => material.toLowerCase() === words[i]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function groupChoices(choices: OptionChoice[]) {
+  const groups: { label: string; items: OptionChoice[] }[] = [];
+  for (const material of MATERIAL_GROUPS) {
+    const items = choices.filter((choice) => materialOf(choice.value) === material);
+    if (items.length > 0) groups.push({ label: material, items });
+  }
+  const other = choices.filter((choice) => materialOf(choice.value) === null);
+  if (other.length > 0) groups.push({ label: 'Other', items: other });
+  return groups;
+}
+
 function Swatch({ choice }: { choice: OptionChoice }) {
   if (choice.image) {
     return (
@@ -150,49 +177,61 @@ export function ColourPaletteSelect({
         <div
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-40 mt-1 max-h-80 w-full overflow-y-auto overscroll-contain border border-hairline bg-bone p-2 shadow-lg"
+          className="absolute z-40 mt-1 max-h-[70vh] w-full overflow-y-auto overscroll-contain border border-hairline bg-bone p-2 shadow-lg"
         >
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            <button
-              type="button"
-              role="option"
-              aria-selected={!value}
-              onClick={() => {
-                onChange('');
-                setOpen(false);
-              }}
-              className={`flex aspect-square flex-col items-center justify-center gap-1.5 border p-1.5 text-center text-[10px] transition-colors ${
-                !value
-                  ? 'border-laser bg-vellum text-ink'
-                  : 'border-hairline bg-bone text-thread hover:border-ink/40'
-              }`}
-            >
-              <span aria-hidden="true" className="h-8 w-8 shrink-0 border border-hairline bg-vellum" />
-              <span className="w-full truncate leading-tight">{placeholder}</span>
-            </button>
-            {choices.map((choice) => {
-              const isSelected = choice.value === value;
-              return (
-                <button
-                  key={choice.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onChange(choice.value);
-                    setOpen(false);
-                  }}
-                  className={`flex aspect-square flex-col items-center justify-center gap-1.5 border p-1.5 text-center text-[10px] transition-colors ${
-                    isSelected
-                      ? 'border-laser bg-vellum text-ink'
-                      : 'border-hairline bg-bone text-ink/80 hover:border-ink/40'
-                  }`}
-                >
-                  <Swatch choice={choice} />
-                  <span className="w-full truncate leading-tight">{choice.value}</span>
-                </button>
-              );
-            })}
+          <div className="space-y-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 sm:gap-2">
+              <button
+                type="button"
+                role="option"
+                aria-selected={!value}
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                className={`flex aspect-square flex-col items-center justify-center gap-1.5 border p-1.5 text-center text-[10px] transition-colors ${
+                  !value
+                    ? 'border-laser bg-vellum text-ink'
+                    : 'border-hairline bg-bone text-thread hover:border-ink/40'
+                }`}
+              >
+                <span aria-hidden="true" className="h-8 w-8 shrink-0 border border-hairline bg-vellum" />
+                <span className="w-full truncate leading-tight">{placeholder}</span>
+              </button>
+            </div>
+            {groupChoices(choices).map((group) => (
+              <div key={group.label}>
+                <p className="px-0.5 pb-1 font-mono text-[9px] uppercase tracking-[0.15em] text-thread">
+                  {group.label}
+                </p>
+                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 sm:gap-2">
+                  {group.items.map((choice) => {
+                    const isSelected = choice.value === value;
+                    return (
+                      <button
+                        key={choice.value}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        title={choice.value}
+                        onClick={() => {
+                          onChange(choice.value);
+                          setOpen(false);
+                        }}
+                        className={`flex aspect-square flex-col items-center justify-center gap-1.5 border p-1.5 text-center text-[10px] transition-colors ${
+                          isSelected
+                            ? 'border-laser bg-vellum text-ink'
+                            : 'border-hairline bg-bone text-ink/80 hover:border-ink/40'
+                        }`}
+                      >
+                        <Swatch choice={choice} />
+                        <span className="w-full truncate leading-tight">{choice.value}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
