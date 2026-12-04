@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Instrument_Sans, JetBrains_Mono, Pacifico } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { MaintenanceGate } from "@/components/skyal/MaintenanceGate";
 
 /* Display — Fraunces: an optical-size serif with crafted, editorial warmth.
    Pairs with the atelier / fashion world Skyal serves. Used with restraint. */
@@ -69,7 +70,12 @@ export default function RootLayout({
       <body
         className={`${fraunces.variable} ${instrumentSans.variable} ${jetbrainsMono.variable} ${pacifico.variable} bg-bone text-ink antialiased`}
       >
-        {children}
+        {/*
+          The owner can close the storefront from Admin → Settings. The gate
+          renders the branded maintenance page instead of the site while the
+          switch is on; a status hiccup fails open (site stays up).
+        */}
+        <MaintenanceGate brand="SKYAL">{children}</MaintenanceGate>
         <Toaster />
       </body>
     </html>
