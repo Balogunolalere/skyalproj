@@ -46,6 +46,9 @@ interface PublicPopup {
   cooldownHours: number;
   priority: number;
   dismissible: boolean;
+  widthPx: number;
+  maxHeightVh: number;
+  imageHeightPx: number;
   version: number;
 }
 
@@ -317,7 +320,8 @@ export function PopupHost({
         onBlurCapture={(event) => {
           if (!cardRef.current?.contains(event.relatedTarget as Node)) resumeAutoDismiss();
         }}
-        className="relative max-h-[88vh] w-full max-w-md overflow-y-auto border border-hairline bg-bone p-6 text-ink shadow-2xl"
+        className="relative w-full overflow-y-auto border border-hairline bg-bone p-6 text-ink shadow-2xl"
+        style={{ maxWidth: `${popup.widthPx}px`, maxHeight: `${popup.maxHeightVh}vh` }}
       >
         <button
           ref={closeRef}
@@ -335,7 +339,8 @@ export function PopupHost({
             alt={popup.imageAlt ?? ''}
             loading="lazy"
             decoding="async"
-            className="mb-4 max-h-48 w-full border border-hairline object-cover"
+            className="mb-4 w-full border border-hairline object-cover"
+            style={{ maxHeight: `${popup.imageHeightPx}px` }}
           />
         )}
 
