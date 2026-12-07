@@ -79,9 +79,11 @@ export default function ChatView({
   const [busy, setBusy] = useState(false);
   const [pendingImages, setPendingImages] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const lastAttachmentsRef = useRef<ChatAttachment[]>([]);
   const [sessionId, setSessionId] = useState<string | undefined>();
+  const [showSuggestions, setShowSuggestions] = useState(true);
   const [openQuotes, setOpenQuotes] = useState<Array<{ id: string; quoteNumber: string; totalAmount: number; expiresAt?: string | null }> | undefined>(undefined);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -90,6 +92,11 @@ export default function ChatView({
   const lastUserQueryRef = useRef<string>("");
 
   useEffect(() => { setMsgs([{ id: "w", who: "support", text: WELCOME, time: now() }]); }, []);
+
+  const customerTurns = msgs.filter((m) => m.who === "customer").length;
+  useEffect(() => {
+    if (customerTurns > 0) setShowSuggestions(false);
+  }, [customerTurns]);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy]);
 
   const send = useCallback(async (text: string) => {
@@ -189,9 +196,7 @@ export default function ChatView({
     reader.readAsDataURL(file);
   });
 
-  const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
+  const uploadFiles = async (files: File[]) => {
     if (files.length === 0) return;
     setAttachmentError(null);
     if (pendingImages.length + files.length > CHAT_IMAGE_MAX) {
@@ -226,6 +231,12 @@ export default function ChatView({
     } finally {
       setUploading(false);
     }
+  };
+
+  const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    await uploadFiles(files);
   };
 
   return (
@@ -361,19 +372,43 @@ export default function ChatView({
           )}
         </div>
 
-        {/* Suggestions */}
-        <div className="px-5 pt-3 pb-2 border-t border-hairline flex flex-wrap gap-2">
-          {SUGGESTIONS.map((s) => (
+        {/* Starter questions — the full list until the customer sends a
+            message, then a small toggle so the chips cannot be clicked
+            mid-conversation by accident. */}
+        {customerTurns === 0 || showSuggestions ? (
+          <div className="px-5 pt-3 pb-2 border-t border-hairline flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                onClick={() => send(s)}
+                disabled={busy}
+                className="text-xs text-thread border border-hairline bg-bone px-3 py-1.5 hover:border-laser hover:text-ink transition-colors disabled:opacity-40"
+              >
+                {s}
+              </button>
+            ))}
+            {customerTurns > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowSuggestions(false)}
+                className="text-xs text-thread/70 px-2 py-1.5 hover:text-ink transition-colors"
+              >
+                Hide
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="px-5 pt-2 border-t border-hairline">
             <button
-              key={s}
-              onClick={() => send(s)}
-              disabled={busy}
-              className="text-xs text-thread border border-hairline bg-bone px-3 py-1.5 hover:border-laser hover:text-ink transition-colors disabled:opacity-40"
+              type="button"
+              onClick={() => setShowSuggestions(true)}
+              data-testid="chat-suggestions-toggle"
+              className="text-[11px] text-thread border border-hairline px-2.5 py-1 hover:border-laser hover:text-ink transition-colors"
             >
-              {s}
+              Starter questions
             </button>
-          ))}
-        </div>
+          </div>
+        )}
 
         {/* Pending image attachments */}
         {pendingImages.length > 0 && (
@@ -399,7 +434,19 @@ export default function ChatView({
             e.preventDefault();
             send(input);
           }}
-          className="flex items-center gap-2 px-5 py-3.5 border-t border-hairline"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            void uploadFiles(Array.from(e.dataTransfer.files));
+          }}
+          className={`flex items-center gap-2 px-5 py-3.5 border-t transition-colors ${
+            dragActive ? 'border-laser bg-vellum' : 'border-hairline'
+          }`}
         >
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={onFiles} className="hidden" />
           <button
@@ -415,7 +462,7 @@ export default function ChatView({
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message…"
+            placeholder="Type your message… (or drop images)"
             className="flex-1 bg-transparent border-0 text-ink text-sm py-2 px-0 focus:outline-none placeholder:text-thread/50"
           />
           <button

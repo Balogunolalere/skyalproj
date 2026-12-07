@@ -254,6 +254,7 @@ export default function OrderView({
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [uploadFiles, setUploadFiles] = useState<{ name: string; data: string }[]>([]);
+  const [dragActive, setDragActive] = useState(false);
   const [preloadedFiles, setPreloadedFiles] = useState<{ url: string; publicId?: string; name: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [chatPrefillApplied, setChatPrefillApplied] = useState(false);
@@ -707,6 +708,35 @@ export default function OrderView({
    * extraction because a grouped order uploads per LINE — three logos are three
    * files, and the single-order columns never had room for that.
    */
+  const addSelectedFiles = (selectedFiles: File[]) => {
+    // Picker cancelled / drop contained no files — keep the current selection.
+    if (selectedFiles.length === 0) return;
+    const okFiles = selectedFiles.filter((f) => f.size <= MAX_FILE_SIZE);
+    const skipped = selectedFiles.length - okFiles.length;
+    if (skipped > 0) {
+      alert(`${skipped} file${skipped > 1 ? 's' : ''} skipped — max 10MB each.`);
+    }
+    if (okFiles.length === 0) return;
+    if (uploadFiles.length + okFiles.length > MAX_FILES) {
+      alert(`Maximum ${MAX_FILES} files allowed. Remove some before adding more.`);
+      return;
+    }
+    const pending = okFiles.length;
+    let loaded = 0;
+    const newFiles: { name: string; data: string }[] = [];
+    for (const file of okFiles) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        newFiles.push({ name: file.name, data: reader.result as string });
+        loaded++;
+        if (loaded === pending) {
+          setUploadFiles((prev) => [...prev, ...newFiles]);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const uploadFilesFor = async (
     list: { name: string; data: string }[],
     folder: string,
@@ -1541,7 +1571,21 @@ export default function OrderView({
                       {preloadedFiles.map((f) => f.name).join(", ")}
                     </div>
                   )}
-                  <label className="mt-2 flex items-center gap-3 border border-dashed border-ink/30 bg-bone p-4 cursor-pointer hover:border-laser transition-colors">
+                  <label
+                    className={`mt-2 flex items-center gap-3 border border-dashed p-4 cursor-pointer transition-colors ${
+                      dragActive ? "border-laser bg-vellum" : "border-ink/30 bg-bone hover:border-laser"
+                    }`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragActive(true);
+                    }}
+                    onDragLeave={() => setDragActive(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragActive(false);
+                      addSelectedFiles(Array.from(e.dataTransfer.files));
+                    }}
+                  >
                     <Upload className="w-5 h-5 text-thread" />
                     <span className="text-sm text-ink">
                       {uploadFiles.length > 0
@@ -1555,39 +1599,8 @@ export default function OrderView({
                       onChange={(e) => {
                         const input = e.target;
                         const selectedFiles = Array.from(input.files || []);
-                        // Picker cancelled — keep the files already selected.
-                        if (selectedFiles.length === 0) return;
-                        // Per-file size check at selection time.
-                        const okFiles = selectedFiles.filter((f) => f.size <= MAX_FILE_SIZE);
-                        const skipped = selectedFiles.length - okFiles.length;
-                        if (skipped > 0) {
-                          alert(`${skipped} file${skipped > 1 ? 's' : ''} skipped — max 10MB each.`);
-                        }
-                        if (okFiles.length === 0) return;
-                        // Enforce the total cap against files ALREADY selected.
-                        if (uploadFiles.length + okFiles.length > MAX_FILES) {
-                          alert(`Maximum ${MAX_FILES} files allowed. Remove some before adding more.`);
-                          return;
-                        }
-                        // Read the new batch as base64, then APPEND it to the
-                        // existing selection (previously this REPLACED the list,
-                        // so adding files after the first pick lost earlier ones).
-                        const pending = okFiles.length;
-                        let loaded = 0;
-                        const newFiles: { name: string; data: string }[] = [];
-                        for (const file of okFiles) {
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            newFiles.push({ name: file.name, data: reader.result as string });
-                            loaded++;
-                            if (loaded === pending) {
-                              setUploadFiles((prev) => [...prev, ...newFiles]);
-                              // Reset the input so the same file can be re-picked later.
-                              input.value = "";
-                            }
-                          };
-                          reader.readAsDataURL(file);
-                        }
+                        input.value = "";
+                        addSelectedFiles(selectedFiles);
                       }}
                     />
                   </label>
