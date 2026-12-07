@@ -23,6 +23,7 @@ import FaqView from "@/components/skyal/views/FaqView";
 import AddressesView from "@/components/skyal/views/AddressesView";
 import DesignsView from "@/components/skyal/views/DesignsView";
 import NotFoundView from "@/components/skyal/views/NotFoundView";
+import { PopupHost, type PopupPlacement } from "@/components/skyal/PopupHost";
 
 const VIEW_SET: ViewId[] = [
   "home", "order", "track", "dashboard", "chat",
@@ -35,6 +36,21 @@ const VIEW_SET: ViewId[] = [
 /* In-page anchors that belong to the home view (not view switches).
    "faq" was removed — it's now a dedicated view (see VIEW_SET). */
 const HOME_ANCHORS = new Set(["services", "materials", "how-it-works", "craft", "why-skyal"]);
+
+/* Which pop-up placement each view maps to. Order, chat, login and dashboard
+   are deliberately absent — a campaign must never interrupt those. */
+const POPUP_PLACEMENT_BY_VIEW: Record<string, PopupPlacement> = {
+  home: "home",
+  calculator: "calculator",
+  track: "track",
+  faq: "faq",
+  contact: "contact",
+  privacy: "policies",
+  terms: "policies",
+  delivery: "policies",
+  refund: "policies",
+  cancellation: "policies",
+};
 
 function hashToView(): ViewId {
   if (typeof window === "undefined") return "home";
@@ -126,6 +142,7 @@ export default function Home() {
       </main>
       <Footer onNavigate={navigate} />
       <BedReadout />
+      <PopupHost brand="SKYAL" placement={POPUP_PLACEMENT_BY_VIEW[view] ?? null} />
     </div>
   );
 }
