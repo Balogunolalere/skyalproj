@@ -1339,6 +1339,9 @@ export default function OrderView({
                     data-testid="service-search"
                     className="w-full border border-hairline bg-bone px-4 py-3 text-sm text-ink placeholder:text-thread focus:border-laser focus:outline-none"
                   />
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-thread">
+                    Tap a service to choose it · “View photos” enlarges the picture
+                  </p>
                 </div>
               )}
 
@@ -1378,16 +1381,16 @@ export default function OrderView({
                             setCustomMode(false);
                           }
                         }}
-                        className={`text-left p-5 border transition-colors ${
+                        className={`group cursor-pointer text-left p-5 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-laser ${
                           serviceType === s.type
                             ? "border-laser bg-vellum"
-                            : "border-hairline bg-bone hover:border-ink/40"
+                            : "border-hairline bg-bone hover:border-laser"
                         }`}
                       >
                         <ServiceImageCarousel images={s.images} alt={s.label} />
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="font-display font-semibold text-lg text-ink mt-0.5">{s.label}</div>
+                            <div className="font-display font-semibold text-lg text-ink mt-0.5 group-hover:text-laser group-hover:underline">{s.label}</div>
                             <div className="text-[13px] text-thread mt-1.5 leading-relaxed">{s.description}</div>
                           </div>
                           {serviceType === s.type && <Check className="w-5 h-5 text-laser shrink-0" />}
@@ -1399,6 +1402,21 @@ export default function OrderView({
                           <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-thread">
                             {s.standardLeadTime}
                           </div>
+                        </div>
+                        {/* The card's own action, written out: the picture is a
+                            picture, this is what selects the service. */}
+                        <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3">
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-[0.14em] ${
+                              serviceType === s.type ? "text-ink" : "text-laser"
+                            }`}
+                          >
+                            {serviceType === s.type ? "Selected" : "Select this service"}
+                          </span>
+                          <ArrowRight
+                            className="w-4 h-4 text-laser transition-transform group-hover:translate-x-1"
+                            aria-hidden
+                          />
                         </div>
                       </div>
                     ))}
