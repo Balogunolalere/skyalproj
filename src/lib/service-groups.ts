@@ -18,10 +18,10 @@
 
 /** What a customer reads for each category. */
 export const CATEGORY_LABELS: Record<string, string> = {
-  FABRIC_CUTTING: 'Fabric Cutting',
-  ENGRAVING: 'Engraving',
-  SHEET_CUTTING: 'Sheet Cutting',
-  ADD_ON: 'Add-ons',
+  FABRIC_CUTTING: 'Fabric Laser Customization',
+  ENGRAVING: 'Engraving Service',
+  SHEET_CUTTING: 'Additional Laser Services',
+  ADD_ON: 'Custom Craft',
 };
 
 export interface ServiceGroup<T> {
