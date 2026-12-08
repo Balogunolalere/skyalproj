@@ -2,7 +2,7 @@
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { noteList } from "@/lib/quote-notes";
-import { groupServices } from "@/lib/service-groups";
+import { categoryLabel, groupServices, setCategoryLabels } from "@/lib/service-groups";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { formatNaira, type ViewId } from "../data";
 import { Coord, Heading } from "../primitives";
@@ -179,13 +179,6 @@ const SLA_OPTIONS = [
   { id: "Standard" as const, label: "Standard", detail: "~72 hrs" },
   { id: "Express" as const, label: "Express", detail: "~48 hrs" },
 ];
-
-const CATEGORY_LABELS: Record<string, string> = {
-  FABRIC_CUTTING: "Fabric Laser Customization",
-  ENGRAVING: "Engraving Service",
-  SHEET_CUTTING: "Additional Laser Services",
-  ADD_ON: "Custom Craft",
-};
 
 /** Handoff from the chat assistant (or calculator) — SPECS-based, no [QUOTE]. */
 interface ChatHandoff {
@@ -503,7 +496,14 @@ export default function OrderView({
     (async () => {
       setServicesLoading(true);
       try {
-        const data = await apiFetch<Service[]>(`/api/services?brand=SKYAL`, { cache: 'default' });
+        const [data] = await Promise.all([
+          apiFetch<Service[]>(`/api/services?brand=SKYAL`, { cache: 'default' }),
+          // Adopt the owner's category names before the list renders — the
+          // same source the admin edits in Settings → Service categories.
+          apiFetch<{ labels: Record<string, string> }>('/api/service-categories', { cache: 'default' })
+            .then((r) => setCategoryLabels(r?.labels))
+            .catch(() => {}),
+        ]);
         if (cancelled) return;
         setServices(Array.isArray(data) ? data : []);
         setServicesError(null);
@@ -1356,7 +1356,7 @@ export default function OrderView({
               {!customMode && !servicesLoading && !servicesError && servicesByCategory.map(([cat, list]) => (
                 <div key={cat} className="mb-8 last:mb-0">
                   <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-thread mb-3">
-                    {CATEGORY_LABELS[cat] || cat.replace(/_/g, " ")} · {list.length}
+                    {categoryLabel(cat)} · {list.length}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {list.map((s) => (
@@ -1844,7 +1844,7 @@ export default function OrderView({
                   </>
                 ) : (
                   <>
-                    <Row k="Service" v={customMode ? (customDescription || "Custom job") : service ? `${service.label} · ${CATEGORY_LABELS[service.category] || service.category}` : "—"} />
+                    <Row k="Service" v={customMode ? (customDescription || "Custom job") : service ? `${service.label} · ${categoryLabel(service.category)}` : "—"} />
                     {customMode && (customMaterial || customDimensions) && (
                       <Row k="Material / size" v={[customMaterial, customDimensions].filter(Boolean).join(" · ")} />
                     )}

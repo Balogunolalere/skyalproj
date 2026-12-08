@@ -16,7 +16,7 @@ import {
 } from "@/lib/order";
 import { OptionFieldsBlock, RequiredOptionsHint } from "../OptionFieldsBlock";
 import { PickupDateTimePicker } from "../PickupDateTimePicker";
-import { groupServices } from "@/lib/service-groups";
+import { groupServices, setCategoryLabels } from "@/lib/service-groups";
 import {
   type BusinessCalendar,
   DEFAULT_BUSINESS_CALENDAR,
@@ -135,7 +135,13 @@ export default function CalculatorView({
     (async () => {
       setServicesLoading(true);
       try {
-        const data = await apiFetch<Service[]>(`/api/services?brand=SKYAL`, { cache: 'default' });
+        const [data] = await Promise.all([
+          apiFetch<Service[]>(`/api/services?brand=SKYAL`, { cache: 'default' }),
+          // Same category names as the order page — one backend source.
+          apiFetch<{ labels: Record<string, string> }>('/api/service-categories', { cache: 'default' })
+            .then((r) => setCategoryLabels(r?.labels))
+            .catch(() => {}),
+        ]);
         if (cancelled) return;
         const list = Array.isArray(data) ? data : [];
         setServices(list);

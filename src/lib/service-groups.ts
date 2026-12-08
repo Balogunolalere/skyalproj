@@ -24,6 +24,22 @@ export const CATEGORY_LABELS: Record<string, string> = {
   ADD_ON: 'Custom Craft',
 };
 
+/**
+ * Adopt the names the owner set in the admin (GET /api/service-categories).
+ *
+ * The defaults above are only a fallback for the first paint or an offline API;
+ * once the fetch lands, every grouped list (order, calculator) reads the
+ * owner's current words. Unknown values are ignored, so a stale response can
+ * never blank a category.
+ */
+export function setCategoryLabels(labels: Record<string, string> | null | undefined) {
+  if (!labels) return;
+  for (const key of Object.keys(CATEGORY_LABELS)) {
+    const value = labels[key];
+    if (typeof value === 'string' && value.trim()) CATEGORY_LABELS[key] = value.trim();
+  }
+}
+
 export interface ServiceGroup<T> {
   category: string;
   /** The label a customer reads, falling back to the raw category. */
