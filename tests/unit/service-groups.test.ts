@@ -24,7 +24,9 @@ describe('groupServices — categories alphabetical, services alphabetical withi
       svc('ENGRAVING', 'An Engraving'),
       svc('FABRIC_CUTTING', 'Fabric'),
     ]);
-    expect(groups.map((g) => g.label)).toEqual(['Add-ons', 'Engraving', 'Fabric Cutting', 'Sheet Cutting']);
+    expect(groups.map((g) => g.label)).toEqual([
+      'Additional Laser Services', 'Custom Craft', 'Engraving Service', 'Fabric Laser Customization',
+    ]);
   });
 
   it('orders the services INSIDE a group alphabetically', () => {
@@ -41,7 +43,7 @@ describe('groupServices — categories alphabetical, services alphabetical withi
   it('does NOT flatten everything into one A–Z list', () => {
     // The reason we group at all: a flat list mixes fabric cutting with toppers.
     const groups = groupServices([svc('FABRIC_CUTTING', 'Aardvark Cutting'), svc('ADD_ON', 'Zebra Topper')]);
-    expect(groups.map((g) => g.label)).toEqual(['Add-ons', 'Fabric Cutting']);
+    expect(groups.map((g) => g.label)).toEqual(['Custom Craft', 'Fabric Laser Customization']);
     expect(groups[0].services[0].label).toBe('Zebra Topper');
   });
 
@@ -82,8 +84,8 @@ describe('groupServices — categories alphabetical, services alphabetical withi
 
 describe('categoryLabel', () => {
   it('uses the customer-facing name', () => {
-    expect(categoryLabel('ADD_ON')).toBe('Add-ons');
-    expect(categoryLabel('FABRIC_CUTTING')).toBe('Fabric Cutting');
+    expect(categoryLabel('ADD_ON')).toBe('Custom Craft');
+    expect(categoryLabel('FABRIC_CUTTING')).toBe('Fabric Laser Customization');
   });
   it('falls back to a readable form of an unknown category', () => {
     expect(categoryLabel('SOME_NEW_THING')).toBe('SOME NEW THING');
